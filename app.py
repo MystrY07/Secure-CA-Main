@@ -82,7 +82,13 @@ def dashboard():
     if "user_id" not in session:
         return redirect(url_for("login"))
 
-    return f"Welcome, {session['username']}!"
+    return render_template("dashboard.html")
+
+
+@app.route("/logout", methods=["POST"])
+def logout():
+    session.clear()  # removes all data stored in users current session. incl. ID and username
+    return redirect(url_for("login"))
 
 
 if __name__ == "__main__":
