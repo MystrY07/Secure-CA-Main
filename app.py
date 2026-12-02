@@ -100,6 +100,30 @@ def logout():
     return redirect(url_for("login"))
 
 
+@app.route("/tasks/create", methods=["POST"])
+def create_task():
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+
+    # retrieve submitted task input
+    title = request.form.get("title", "").strip()
+
+    if not title:  # prevent empty tasks
+        return redirect(url_for("dashboard"))
+
+    conn = get_db_connection()
+
+    conn.execute(
+        "INSERT INTO tasks (user_id, title, completed) VALUES (?, ?, ?)",
+        (session["user_id"], title, 0)
+    )
+
+    conn.commit()
+    conn.close()
+
+    return redirect(url_for("dashboard"))
+
+
 if __name__ == "__main__":
     init_db()
     app.run()

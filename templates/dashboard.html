@@ -8,6 +8,16 @@
 
 <h3>My Tasks</h3>
 
+<form action="{{ url_for('create_task') }}" method="POST">
+    <label for="title">New Task:</label>
+
+    <input type="text" id="title" name="title" required>
+
+    <button type="submit">Add Task</button>
+</form>
+
+<br>
+
 {% if tasks %}
 
 <table border="1">
