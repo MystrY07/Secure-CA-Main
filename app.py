@@ -82,7 +82,16 @@ def dashboard():
     if "user_id" not in session:
         return redirect(url_for("login"))
 
-    return render_template("dashboard.html")
+    conn = get_db_connection()
+
+    tasks = conn.execute(
+        "SELECT * FROM tasks WHERE user_id = ?",
+        (session["user_id"],)
+    ).fetchall()
+
+    conn.close()
+
+    return render_template("dashboard.html", tasks=tasks)
 
 
 @app.route("/logout", methods=["POST"])

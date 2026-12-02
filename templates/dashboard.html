@@ -6,6 +6,38 @@
 
 <h2>Welcome, {{ session["username"] }}!</h2>
 
-<p>Your tasks will appear here.</p>
+<h3>My Tasks</h3>
+
+{% if tasks %}
+
+<table border="1">
+    <thead>
+        <tr>
+            <th>Task</th>
+            <th>Status</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {% for task in tasks %}
+        <tr>
+            <td>{{ task["title"] }}</td>
+            <td>
+                {% if task["completed"] %}
+                Completed
+                {% else %}
+                Pending
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+{% else %}
+
+<p>No tasks found.</p>
+
+{% endif %}
 
 {% endblock %}
