@@ -1,8 +1,10 @@
-from flask import Flask, render_template, request
+from flask import Flask, render_template, request, redirect, url_for, session
 from database import init_db, get_db_connection
 import sqlite3
+import os
 
 app = Flask(__name__)
+app.secret_key = os.urandom(32)
 
 
 @app.route("/")
@@ -31,7 +33,7 @@ def register():
             )
             conn.commit()
 
-            return "Account created successfully!"
+            return redirect(url_for("login"))  # redirect to login
 
         except sqlite3.IntegrityError:
             return render_template(
@@ -43,6 +45,44 @@ def register():
             conn.close()
 
     return render_template("register.html")
+
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        username = request.form["username"]
+        password = request.form["password"]
+
+        conn = get_db_connection()
+
+        user = conn.execute(
+            "SELECT * FROM users WHERE username = ? AND password = ?",  # retrireves matching user
+            (username, password)
+        ).fetchone()  # returns matching record
+
+        conn.close()
+
+        if user:  # stores auth'd users id and username in their session
+            session.clear()
+            session["user_id"] = user["id"]
+            session["username"] = user["username"]
+
+            return redirect(url_for("dashboard"))
+
+        return render_template(
+            "login.html",
+            error="Invalid username or password."
+        )
+
+    return render_template("login.html")
+
+
+@app.route("/dashboard")
+def dashboard():
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+
+    return f"Welcome, {session['username']}!"
 
 
 if __name__ == "__main__":
