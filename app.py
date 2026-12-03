@@ -77,21 +77,33 @@ def login():
     return render_template("login.html")
 
 
-@app.route("/dashboard")
+@app.route("/dashboard")  # dashboard
 def dashboard():
     if "user_id" not in session:
         return redirect(url_for("login"))
 
+    search = request.args.get("search", "").strip()
+
     conn = get_db_connection()
 
-    tasks = conn.execute(
-        "SELECT * FROM tasks WHERE user_id = ?",
-        (session["user_id"],)
-    ).fetchall()
+    if search:
+        tasks = conn.execute(
+            "SELECT * FROM tasks WHERE user_id = ? AND title LIKE ?",
+            (session["user_id"], f"%{search}%")
+        ).fetchall()
+    else:
+        tasks = conn.execute(
+            "SELECT * FROM tasks WHERE user_id = ?",
+            (session["user_id"],)
+        ).fetchall()
 
     conn.close()
 
-    return render_template("dashboard.html", tasks=tasks)
+    return render_template(
+        "dashboard.html",
+        tasks=tasks,
+        search=search
+    )
 
 
 @app.route("/logout", methods=["POST"])
