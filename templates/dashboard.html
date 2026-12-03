@@ -47,6 +47,9 @@
                     <button type="submit">Complete</button>
                 </form>
                 {% endif %}
+                <form action="{{ url_for('delete_task', task_id=task['id']) }}" method="POST">
+                    <button type="submit">Delete</button>
+                </form>
             </td>
 
         </tr>

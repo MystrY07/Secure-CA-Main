@@ -143,6 +143,24 @@ def complete_task(task_id):
     return redirect(url_for("dashboard"))
 
 
+@app.route("/tasks/delete/<int:task_id>", methods=["POST"])
+def delete_task(task_id):
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+
+    conn = get_db_connection()
+
+    conn.execute(
+        "DELETE FROM tasks WHERE id = ? AND user_id = ?",
+        (task_id, session["user_id"])
+    )
+
+    conn.commit()
+    conn.close()
+
+    return redirect(url_for("dashboard"))
+
+
 if __name__ == "__main__":
     init_db()
     app.run()
