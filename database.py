@@ -1,7 +1,7 @@
 import sqlite3
 from pathlib import Path
 
-DB_NAME = Path(__file__).resolve().parent / "todo.db"
+DB_NAME = Path(__file__).resolve().parent / "todo_insecure.db"
 
 
 def get_db_connection():
