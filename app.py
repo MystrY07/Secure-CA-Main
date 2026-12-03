@@ -124,6 +124,25 @@ def create_task():
     return redirect(url_for("dashboard"))
 
 
+@app.route("/tasks/complete/<int:task_id>", methods=["POST"])
+def complete_task(task_id):
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+
+    conn = get_db_connection()
+
+    conn.execute(
+        # double check auth'd user
+        "UPDATE tasks SET completed = 1 WHERE id = ? AND user_id = ?",
+        (task_id, session["user_id"])
+    )
+
+    conn.commit()
+    conn.close()
+
+    return redirect(url_for("dashboard"))
+
+
 if __name__ == "__main__":
     init_db()
     app.run()
