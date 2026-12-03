@@ -4,7 +4,15 @@
 
 {% block content %}
 
-<h2>Welcome, {{ session["username"] }}!</h2>
+
+<h2 id="greeting">Welcome, {{ session["username"] }}!</h2>
+
+<form action="{{ url_for('dashboard') }}" method="GET">
+    <label for="name">Display Name:</label>
+    <input type="text" id="name" name="name" required>
+    <button type="submit">Update Greeting</button>
+</form>
+
 
 <h3>My Tasks</h3>
 
@@ -78,5 +86,7 @@
 <p>No tasks found.</p>
 
 {% endif %}
+
+<script src="{{url_for('static', filename='greeting.js')}}"></script>
 
 {% endblock %}
