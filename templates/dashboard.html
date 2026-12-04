@@ -37,7 +37,7 @@
 </form>
 
 {% if search %}
-<p>Search results for: {{ search }}</p>
+<p>Search results for: {{ search | safe }}</p> <!--insecurity-->
 {% endif %}
 
 <br>
