@@ -1,3 +1,7 @@
+import bcrypt
+from database import get_db_connection
+
+
 # auth helper
 def register_and_login(client, username="testuser"):
     client.post("/register", data={
@@ -79,3 +83,29 @@ def test_sql_injection_data_isolation(client):
     assert b"Confidential user1 task" not in response.data
     assert b"User2 assignment" not in response.data
     assert b"No tasks found." in response.data
+
+
+# password hashing test; verifies user exits and has valid bcrypt hashed password
+def test_password_hashing(client):
+    password = "TestPassword123!"
+
+    client.post("/register", data={
+        "username": "hashuser",
+        "password": password
+    })
+
+    conn = get_db_connection()
+
+    user = conn.execute(
+        "SELECT password FROM users WHERE username = ?",
+        ("hashuser",)
+    ).fetchone()
+
+    conn.close()
+
+    assert user is not None
+    assert user["password"] != password
+    assert bcrypt.checkpw(
+        password.encode("utf-8"),
+        user["password"].encode("utf-8")
+    )
