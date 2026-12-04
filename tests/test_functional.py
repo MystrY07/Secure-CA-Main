@@ -1,3 +1,16 @@
+# reusable auth helper function to avoid repeated reg when testing
+def register_and_login(client):
+    client.post("/register", data={
+        "username": "testuser",
+        "password": "TestPassword123!"
+    })
+
+    client.post("/login", data={
+        "username": "testuser",
+        "password": "TestPassword123!"
+    })
+
+
 # test home page
 def test_home_page(client):
     response = client.get("/")  # tests endpoint '/'
@@ -112,3 +125,101 @@ def test_logout(client):
     with client.session_transaction() as session:
         assert "user_id" not in session
         assert "username" not in session
+
+
+# test task creation
+def test_create_task(client):
+    register_and_login(client)
+
+    response = client.post("/tasks/create", data={
+        "title": "Complete SAP assignment"
+    }, follow_redirects=True)
+
+    assert response.status_code == 200
+    assert b"Complete SAP assignment" in response.data
+
+
+# test task rejection
+def test_empty_task(client):
+    register_and_login(client)
+
+    response = client.post("/tasks/create", data={
+        "title": "   "
+    }, follow_redirects=True)
+
+    assert response.status_code == 200
+    assert b"No tasks found." in response.data
+
+
+# test task completion
+def test_complete_task(client):
+    register_and_login(client)
+
+    client.post("/tasks/create", data={
+        "title": "Complete SAP assignment"
+    })
+
+    response = client.post(
+        "/tasks/complete/1",
+        follow_redirects=True
+    )
+
+    assert response.status_code == 200
+    assert b"Complete SAP assignment" in response.data
+    assert b"Completed" in response.data
+
+
+# test task deletion
+def test_delete_task(client):
+    register_and_login(client)
+
+    client.post("/tasks/create", data={
+        "title": "Complete SAP assignment"
+    })
+
+    response = client.post(
+        "/tasks/delete/1",
+        follow_redirects=True
+    )
+
+    assert response.status_code == 200
+    assert b"Complete SAP assignment" not in response.data
+    assert b"No tasks found." in response.data
+
+
+# test task searching
+def test_search_tasks(client):
+    register_and_login(client)
+
+    client.post("/tasks/create", data={
+        "title": "Complete SAP assignment"
+    })
+
+    client.post("/tasks/create", data={
+        "title": "Study for exam"
+    })
+
+    response = client.get("/dashboard", query_string={
+        "search": "SAP"
+    })
+
+    assert response.status_code == 200
+    assert b"Complete SAP assignment" in response.data
+    assert b"Study for exam" not in response.data
+
+
+# test task no w/ matching result
+def test_search_no_results(client):
+    register_and_login(client)
+
+    client.post("/tasks/create", data={
+        "title": "Complete SAP assignment"
+    })
+
+    response = client.get("/dashboard", query_string={
+        "search": "nonexistent"
+    })
+
+    assert response.status_code == 200
+    assert b"No tasks found." in response.data
+    assert b"Complete SAP assignment" not in response.data
