@@ -1,11 +1,33 @@
 from flask import Flask, render_template, request, redirect, url_for, session
 from database import init_db, get_db_connection
+from logging.handlers import RotatingFileHandler
+from pathlib import Path
 import sqlite3
 import os
 import bcrypt
+import logging
 
 app = Flask(__name__)
 app.secret_key = os.urandom(32)
+
+log_path = Path(__file__).resolve().parent / "security.log"
+
+security_logger = logging.getLogger("security")
+security_logger.setLevel(logging.INFO)
+security_logger.propagate = False
+
+handler = RotatingFileHandler(
+    log_path,
+    maxBytes=1_000_000,
+    backupCount=3,
+    encoding="utf-8"
+)
+
+handler.setFormatter(logging.Formatter(
+    "%(asctime)s | %(levelname)s | %(message)s"
+))
+
+security_logger.addHandler(handler)
 
 
 @app.route("/")
@@ -46,9 +68,16 @@ def register():
             )
             conn.commit()
 
+            security_logger.info(  # log successful registration
+                "Registration successful | username=%r", username
+            )
+
             return redirect(url_for("login"))  # redirect to login
 
         except sqlite3.IntegrityError:
+            security_logger.warning(  # log duplicate username attempt
+                "Duplicate username registration | username=%r", username
+            )
             return render_template(
                 "register.html",
                 error="Username already exists."
@@ -91,7 +120,15 @@ def login():
             session["user_id"] = user["id"]
             session["username"] = user["username"]
 
+            security_logger.info(  # log logins
+                "Login successful | user_id=%s", user["id"]
+            )
+
             return redirect(url_for("dashboard"))
+
+        security_logger.warning(
+            "Login failed | username=%r", username
+        )
 
         return render_template(
             "login.html",
@@ -104,6 +141,10 @@ def login():
 @app.route("/dashboard")  # dashboard
 def dashboard():
     if "user_id" not in session:
+        security_logger.warning(  # log unauthorised access atempt
+            "Unauthenticated access attempt | path=%r",
+            request.path
+        )
         return redirect(url_for("login"))
 
     search = request.args.get("search", "").strip()
@@ -137,6 +178,11 @@ def dashboard():
 
 @app.route("/logout", methods=["POST"])
 def logout():
+    if "user_id" in session:
+        security_logger.info(  # log user id before clearing session
+            "User logged out | user_id=%s",
+            session["user_id"]
+        )
     session.clear()  # removes all data stored in users current session. incl. ID and username
     return redirect(url_for("login"))
 
@@ -144,6 +190,10 @@ def logout():
 @app.route("/tasks/create", methods=["POST"])
 def create_task():
     if "user_id" not in session:
+        security_logger.warning(
+            "Unauthenticated access attempt | path=%r",
+            request.path
+        )
         return redirect(url_for("login"))
 
     # retrieve submitted task input
@@ -168,37 +218,52 @@ def create_task():
 @app.route("/tasks/complete/<int:task_id>", methods=["POST"])
 def complete_task(task_id):
     if "user_id" not in session:
+        security_logger.warning(
+            "Unauthenticated access attempt | path=%r",
+            request.path
+        )
         return redirect(url_for("login"))
 
     conn = get_db_connection()
 
-    conn.execute(
-        # double check auth'd user
+    cursor = conn.execute(
         "UPDATE tasks SET completed = 1 WHERE id = ? AND user_id = ?",
         (task_id, session["user_id"])
     )
-
+    if cursor.rowcount == 0:
+        security_logger.warning(
+            "Task completion unsuccessful | user_id=%s | task_id=%s",
+            session["user_id"],
+            task_id
+        )
     conn.commit()
     conn.close()
-
     return redirect(url_for("dashboard"))
 
 
 @app.route("/tasks/delete/<int:task_id>", methods=["POST"])
 def delete_task(task_id):
     if "user_id" not in session:
+        security_logger.warning(
+            "Unauthenticated access attempt | path=%r",
+            request.path
+        )
         return redirect(url_for("login"))
 
     conn = get_db_connection()
 
-    conn.execute(
+    cursor = conn.execute(
         "DELETE FROM tasks WHERE id = ? AND user_id = ?",
         (task_id, session["user_id"])
     )
-
+    if cursor.rowcount == 0:
+        security_logger.warning(
+            "Task deletion unsuccessful | user_id=%s | task_id=%s",
+            session["user_id"],
+            task_id
+        )
     conn.commit()
     conn.close()
-
     return redirect(url_for("dashboard"))
 
 
