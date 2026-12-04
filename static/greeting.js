@@ -3,5 +3,5 @@ const name = params.get("name");
 const greeting = document.getElementById("greeting");
 
 if (name && greeting) {
-    greeting.textContent = "Welcome, " + name + "!";
+    greeting.innerHTML = "Welcome, " + name + "!";
 }
