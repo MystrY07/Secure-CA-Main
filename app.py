@@ -2,6 +2,7 @@ from flask import Flask, render_template, request, redirect, url_for, session
 from database import init_db, get_db_connection
 import sqlite3
 import os
+import bcrypt
 
 app = Flask(__name__)
 app.secret_key = os.urandom(32)
@@ -25,12 +26,23 @@ def register():
                 error="All fields are required."
             )
 
+        if len(password.encode("utf-8")) > 72:  # max byte length
+            return render_template(
+                "register.html",
+                error="Password must not exceed 72 bytes."
+            )
+
+        hashed_password = bcrypt.hashpw(  # bcrypt hash
+            password.encode("utf-8"),
+            bcrypt.gensalt(rounds=12)
+        ).decode("utf-8")
+
         conn = get_db_connection()
 
         try:
-            conn.execute(  # insecure as password is passed into SQL query
+            conn.execute(  # hashed password now passed into query
                 "INSERT INTO users (username, password) VALUES (?, ?)",
-                (username, password)
+                (username, hashed_password)
             )
             conn.commit()
 
@@ -57,13 +69,24 @@ def login():
         conn = get_db_connection()
 
         user = conn.execute(
-            "SELECT * FROM users WHERE username = ? AND password = ?",  # retrireves matching user
-            (username, password)
-        ).fetchone()  # returns matching record
+            "SELECT * FROM users WHERE username = ?",
+            (username,)
+        ).fetchone()
 
         conn.close()
 
-        if user:  # stores auth'd users id and username in their session
+        authenticated = False
+
+        if user and len(password.encode("utf-8")) <= 72:
+            try:
+                authenticated = bcrypt.checkpw(
+                    password.encode("utf-8"),
+                    user["password"].encode("utf-8")
+                )
+            except ValueError:
+                authenticated = False
+
+        if authenticated:
             session.clear()
             session["user_id"] = user["id"]
             session["username"] = user["username"]
