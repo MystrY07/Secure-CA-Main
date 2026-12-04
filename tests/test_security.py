@@ -109,3 +109,35 @@ def test_password_hashing(client):
         password.encode("utf-8"),
         user["password"].encode("utf-8")
     )
+
+
+# stored XSS test
+def test_stored_xss(client):
+    register_and_login(client)
+
+    payload = "<script>alert('XSS')</script>"
+
+    client.post("/tasks/create", data={
+        "title": payload
+    })
+
+    response = client.get("/dashboard")
+
+    assert response.status_code == 200
+    assert payload.encode() not in response.data
+    assert b"&lt;script&gt;" in response.data
+
+
+# reflected XSS test
+def test_reflected_xss(client):
+    register_and_login(client)
+
+    payload = "<script>alert('XSS')</script>"
+
+    response = client.get("/dashboard", query_string={
+        "search": payload
+    })
+
+    assert response.status_code == 200
+    assert payload.encode() not in response.data
+    assert b"&lt;script&gt;" in response.data
