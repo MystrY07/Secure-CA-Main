@@ -86,10 +86,15 @@ def dashboard():
 
     conn = get_db_connection()
 
-    if search:
+    if search:  # insecure search that allows sql injection
+        query = (
+            "SELECT * FROM tasks WHERE user_id = ? "
+            f"AND title LIKE '%{search}%'"
+        )
+
         tasks = conn.execute(
-            "SELECT * FROM tasks WHERE user_id = ? AND title LIKE ?",
-            (session["user_id"], f"%{search}%")
+            query,
+            (session["user_id"],)
         ).fetchall()
     else:
         tasks = conn.execute(
