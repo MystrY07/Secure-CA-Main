@@ -15,8 +15,8 @@ def home():
 @app.route("/register", methods=["GET", "POST"])
 def register():
     if request.method == "POST":
-        username = request.form["username"]
-        password = request.form["password"]
+        username = request.form["username"]  # insecure: data exposure
+        password = request.form["password"]  # user/pass unhashed
 
         if not username.strip() or not password.strip():
             return render_template(
@@ -27,7 +27,7 @@ def register():
         conn = get_db_connection()
 
         try:
-            conn.execute(
+            conn.execute(  # insecure as password is passed into SQL query
                 "INSERT INTO users (username, password) VALUES (?, ?)",
                 (username, password)
             )
