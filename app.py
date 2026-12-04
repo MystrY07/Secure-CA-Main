@@ -15,7 +15,8 @@ def home():
 @app.route("/register", methods=["GET", "POST"])
 def register():
     if request.method == "POST":
-        username = request.form["username"]
+        username = request.form["username"]  # insecure: data exposure
+        # user/pass unhashed, stored as plaintext TODO
         password = request.form["password"]
 
         if not username.strip() or not password.strip():
@@ -27,7 +28,7 @@ def register():
         conn = get_db_connection()
 
         try:
-            conn.execute(
+            conn.execute(  # insecure as password is passed into SQL query
                 "INSERT INTO users (username, password) VALUES (?, ?)",
                 (username, password)
             )
@@ -87,12 +88,17 @@ def dashboard():
     conn = get_db_connection()
 
     if search:
+        query = (
+            "SELECT * FROM tasks WHERE user_id = ? "
+            f"AND title LIKE '%{search}%'"
+        )
+
         tasks = conn.execute(
-            "SELECT * FROM tasks WHERE user_id = ? AND title LIKE ?",
-            (session["user_id"], f"%{search}%")
+            query,
+            (session["user_id"],)
         ).fetchall()
     else:
-        tasks = conn.execute(
+        tasks = conn.execute(  # prevents sql injection
             "SELECT * FROM tasks WHERE user_id = ?",
             (session["user_id"],)
         ).fetchall()
