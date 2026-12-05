@@ -12,7 +12,7 @@ app.secret_key = os.urandom(32)
 
 log_path = Path(__file__).resolve().parent / "security.log"
 
-security_logger = logging.getLogger("security")
+security_logger = logging.getLogger("security")  # logging and monitoring
 security_logger.setLevel(logging.INFO)
 security_logger.propagate = False
 
@@ -53,7 +53,7 @@ def register():
                 error="Password must not exceed 72 bytes."
             )
 
-        hashed_password = bcrypt.hashpw(  # bcrypt hash
+        hashed_password = bcrypt.hashpw(  # bcrypt hash/ Sensitive data exposure mitigation
             password.encode("utf-8"),
             bcrypt.gensalt(rounds=12)
         ).decode("utf-8")
@@ -151,7 +151,7 @@ def dashboard():
     conn = get_db_connection()
 
     if search:
-        tasks = conn.execute(
+        tasks = conn.execute(  # SQL Injection mitigation
             "SELECT * FROM tasks WHERE user_id = ? AND title LIKE ?",
             (session["user_id"], f"%{search}%")
         ).fetchall()

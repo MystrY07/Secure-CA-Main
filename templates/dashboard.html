@@ -37,7 +37,7 @@
 </form>
 
 {% if search %}
-<p>Search results for: {{ search }}</p>
+<p>Search results for: {{ search }}</p> <!--reflected XSS mitigation-->
 {% endif %}
 
 <br>
@@ -56,7 +56,7 @@
     <tbody>
         {% for task in tasks %}
         <tr>
-            <td>{{ task["title"] }}</td>
+            <td>{{ task["title"] }}</td> <!-- Stored XSS Mitigation-->
             <td>
                 {% if task["completed"] %}
                 Completed
