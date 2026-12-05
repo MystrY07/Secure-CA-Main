@@ -37,7 +37,7 @@
 </form>
 
 {% if search %}
-<p>Search results for: {{ search | safe }}</p> <!--insecurity-->
+<p>Search results for: {{ search | safe }}</p> <!--insecurity/REFLECTED XSS-->
 {% endif %}
 
 <br>
@@ -56,7 +56,7 @@
     <tbody>
         {% for task in tasks %}
         <tr>
-            <td>{{ task["title"] | safe }}</td>
+            <td>{{ task["title"] | safe }}</td> <!--STORED XSS-->
             <td>
                 {% if task["completed"] %}
                 Completed
